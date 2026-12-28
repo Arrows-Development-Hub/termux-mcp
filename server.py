@@ -367,6 +367,30 @@ def make_handler(app: AppState):
             self._send_bytes(302, b"", "text/plain", {"Location": url})
 
         def _read_body(self) -> bytes:
+            te = (self.headers.get("Transfer-Encoding") or "").lower()
+            if "chunked" in te:
+                chunks = []
+                while True:
+                    size_line = self.rfile.readline()
+                    if not size_line:
+                        break
+                    size_str = size_line.split(b";", 1)[0].strip()
+                    if not size_str:
+                        continue
+                    try:
+                        chunk_size = int(size_str, 16)
+                    except ValueError:
+                        break
+                    if chunk_size == 0:
+                        # Consume trailing CRLF after final 0-size chunk
+                        while True:
+                            trailer = self.rfile.readline()
+                            if trailer in (b"\r\n", b"\n", b""):
+                                break
+                        break
+                    chunks.append(self.rfile.read(chunk_size))
+                    self.rfile.readline()  # consume trailing CRLF
+                return b"".join(chunks)
             n = int(self.headers.get("Content-Length") or "0")
             return self.rfile.read(n) if n > 0 else b""
 
