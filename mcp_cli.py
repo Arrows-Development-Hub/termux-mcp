@@ -152,6 +152,8 @@ def cmd_start() -> int:
     print(f"Client Secret  : {st.get('clientSecret', '')}")
     print(f"Safe Folder    : {folder}")
     print(f"Console Tool   : {'ENABLED' if allow_console else 'DISABLED'}")
+    print("Tip            : Open Gemini/Claude/ChatGPT in your browser (or 'Add to Home screen')")
+    print("                 and paste the MCP Server URL above. Type 'mcp-help' for all commands.")
     print("Stop command   : mcp-stop")
     print(f"Logs           : {SERVER_LOG} | {NGROK_LOG}")
     return 0
