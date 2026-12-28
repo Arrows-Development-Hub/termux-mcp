@@ -10,7 +10,7 @@
 ## Files
 - `server.py`: Pure-Python MCP Streamable HTTP (`POST /mcp`) + OAuth 2.1 server.
 - `setup.py`: One-time interactive installer (Alpine, ngrok, config, `~/.bashrc` aliases).
-- `mcp_cli.py`: Daily controller (`mcp`, `mcp-stop`, `mcp-status`, `mcp-config`) with `termux-wake-lock` support.
+- `mcp_cli.py`: Daily controller (`mcp`, `mcp-stop`, `mcp-status`, `mcp-config`, `mcp-help`) with `termux-wake-lock` support.
 - `README.md`: Setup, usage, and security warning.
 
 ## Commands
@@ -19,6 +19,7 @@
 - `mcp-status` — Show running status, MCP URL, and current PIN
 - `mcp-stop` — Stop both ngrok and MCP server
 - `mcp-config` — Change Safe Folder, domain, authtoken, or console permission
+- `mcp-help` — Show the full command manual & log paths
 
 ## Security Warning
 Only select a dedicated project/sandbox folder. Enabling `run_command` allows real shell execution inside that folder. Never share your MCP URL or 6-digit PIN, and run `mcp-stop` when finished.

@@ -157,6 +157,26 @@ def cmd_start() -> int:
     return 0
 
 
+def cmd_help() -> int:
+    print(
+        "=== termux-mcp Command Manual ===\n"
+        "  mcp          Start Alpine ngrok + MCP server (shows URL, PIN, Client ID & Secret)\n"
+        "  mcp-status   Show running status, MCP URL, current PIN & Safe Folder\n"
+        "  mcp-stop     Stop both ngrok and MCP server cleanly\n"
+        "  mcp-config   Change Safe Folder, ngrok domain, authtoken, or run_command permission\n"
+        "  mcp-help     Show this command manual\n"
+        "\n"
+        "Paths:\n"
+        f"  Config     : {CONFIG_FILE}\n"
+        f"  Server Log : {SERVER_LOG}\n"
+        f"  ngrok Log  : {NGROK_LOG}\n"
+        "\n"
+        "Update:\n"
+        f"  cd {ROOT} && git pull && mcp"
+    )
+    return 0
+
+
 def main() -> int:
     action = (sys.argv[1] if len(sys.argv) > 1 else "start").lower()
     if action == "start":
@@ -167,8 +187,9 @@ def main() -> int:
         return cmd_status()
     if action == "config":
         return subprocess.call([sys.executable, str(ROOT / "setup.py")])
-    print("Usage: mcp [start|stop|status|config]")
-    return 1
+    if action in ("help", "-h", "--help"):
+        return cmd_help()
+    return cmd_help()
 
 
 if __name__ == "__main__":
