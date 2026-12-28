@@ -35,6 +35,7 @@ STATE_FILE = CONFIG_DIR / "state.json"
 
 LOCK = threading.Lock()
 PENDING_AUTH: dict[str, dict] = {}
+LAST_REDIRECT: dict[str, tuple[str, float]] = {}
 AUTH_CODES: dict[str, dict] = {}
 
 
@@ -318,7 +319,7 @@ def _approve_html(req_id: str, client_name: str, cb_host: str, folder: str, allo
   button{{flex:1;padding:11px;border-radius:9px;border:none;font-weight:600;font-size:13.5px;cursor:pointer}}
   .approve{{background:#2563eb;color:#fff}} .deny{{background:#1f2937;color:#cbd5e1;border:1px solid #374151}}
 </style></head>
-<body><form class="card" method="POST" action="/approve">
+<body><form class="card" method="POST" action="/approve" onsubmit="if(this.dataset.sent) return false; this.dataset.sent='1'; setTimeout(()=>this.querySelectorAll('button').forEach(b=>b.disabled=true), 10);">
   <h1>Connect AI to Your Phone</h1>
   <p>Enter the 6-digit approval PIN shown in Termux to grant scoped access to your Safe Folder.</p>
   {err_block}
@@ -538,7 +539,11 @@ def make_handler(app: AppState):
                 pin = (form.get("pin") or [""])[0].strip()
                 with LOCK:
                     pending = PENDING_AUTH.get(req_id)
+                    cached = LAST_REDIRECT.get(req_id)
                 if not pending:
+                    if cached and cached[1] > time.time():
+                        self._redirect(cached[0])
+                        return
                     self._send_bytes(400, b"Authorization request expired.", "text/plain")
                     return
                 redir = pending["redirect_uri"]
@@ -559,7 +564,10 @@ def make_handler(app: AppState):
                     code = secrets.token_urlsafe(24)
                     AUTH_CODES[code] = {**pending, "expires_at": time.time() + 300}
                 params = urlencode({"code": code, "state": pending["state"]})
-                self._redirect(f"{redir}{sep}{params}")
+                target_url = f"{redir}{sep}{params}"
+                with LOCK:
+                    LAST_REDIRECT[req_id] = (target_url, time.time() + 60)
+                self._redirect(target_url)
                 return
 
             if path == "/token":
