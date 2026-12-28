@@ -395,6 +395,15 @@ def make_handler(app: AppState):
                 self._send_json(200, {"ok": True, "publicUrl": app.public_url})
                 return
 
+            if path == "/mcp":
+                if not self._check_bearer():
+                    hdr = {"WWW-Authenticate": f'Bearer resource_metadata="{app.public_url}/.well-known/oauth-protected-resource/mcp"'}
+                    self._send_json(401, {"error": "unauthorized"}, hdr)
+                    return
+                # MCP Streamable HTTP allows 405 when server does not open an unsolicited GET SSE stream
+                self._send_bytes(405, b"", "text/plain", {"Allow": "POST, DELETE"})
+                return
+
             if path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
                 self._send_json(200, {
                     "resource": f"{app.public_url}/mcp",
@@ -455,6 +464,17 @@ def make_handler(app: AppState):
                 self._send_bytes(200, body, "text/html; charset=utf-8")
                 return
 
+            self._send_json(404, {"error": "not_found"})
+
+        def do_DELETE(self) -> None:
+            path = urlparse(self.path).path
+            if path == "/mcp":
+                if not self._check_bearer():
+                    hdr = {"WWW-Authenticate": f'Bearer resource_metadata="{app.public_url}/.well-known/oauth-protected-resource/mcp"'}
+                    self._send_json(401, {"error": "unauthorized"}, hdr)
+                    return
+                self._send_bytes(204, b"", "text/plain")
+                return
             self._send_json(404, {"error": "not_found"})
 
         def do_POST(self) -> None:
