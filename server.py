@@ -341,7 +341,10 @@ def _approve_html(req_id: str, client_name: str, cb_host: str, folder: str, allo
 def make_handler(app: AppState):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
-            pass
+            try:
+                print(f"[{time.strftime('%H:%M:%S')}] {fmt % args}", flush=True)
+            except Exception:
+                pass
 
         def _send_bytes(self, code: int, body: bytes, ctype: str, extra_headers: dict | None = None) -> None:
             try:
@@ -373,6 +376,14 @@ def make_handler(app: AppState):
             tok = auth[7:].strip()
             with LOCK:
                 return tok in app.tokens
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(204)
+            self.send_header("Allow", "GET, POST, DELETE, OPTIONS")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+            self.end_headers()
 
         def do_HEAD(self) -> None:
             path = urlparse(self.path).path
@@ -612,15 +623,20 @@ def make_handler(app: AppState):
                     self._send_bytes(202, b"", "application/json")
                     return
                 if method == "initialize":
-                    self._send_json(200, {
-                        "jsonrpc": "2.0",
-                        "id": mid,
-                        "result": {
-                            "protocolVersion": params.get("protocolVersion") or "2025-03-26",
-                            "capabilities": {"tools": {}},
-                            "serverInfo": {"name": "termux-mcp", "version": "1.0.0"},
+                    sid = self.headers.get("Mcp-Session-Id") or secrets.token_hex(16)
+                    self._send_json(
+                        200,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": mid,
+                            "result": {
+                                "protocolVersion": params.get("protocolVersion") or "2025-03-26",
+                                "capabilities": {"tools": {"listChanged": False}},
+                                "serverInfo": {"name": "termux-mcp", "version": "1.0.0"},
+                            },
                         },
-                    })
+                        extra_headers={"Mcp-Session-Id": sid},
+                    )
                     return
                 if method == "tools/list":
                     self._send_json(200, {
