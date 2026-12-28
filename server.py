@@ -20,6 +20,7 @@ import hmac
 import html
 import json
 import os
+import re
 import secrets
 import subprocess
 import threading
@@ -83,6 +84,21 @@ def _safe_path(root: Path, rel: str) -> Path:
 def _pkce_s256(verifier: str) -> str:
     digest = hashlib.sha256(verifier.encode("ascii")).digest()
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def _validate_command(cmd: str, root: Path) -> None:
+    """Best-effort guard blocking obvious parent/home/outside-root traversal in run_command."""
+    if re.search(r"(^|[\s'\"=/])(\.\.)([\s'\"/]|$)", cmd):
+        raise ValueError("Blocked by sandbox policy: '..' parent-directory traversal is not allowed.")
+    if re.search(r"(^|[\s'\"=])~([/\s'\"]|$)", cmd):
+        raise ValueError("Blocked by sandbox policy: home directory ('~') access is not allowed.")
+    for m in re.findall(r"(?:^|[\s'\"=])(/[A-Za-z0-9_.\-/]+)", cmd):
+        if m.startswith("/dev/null"):
+            continue
+        try:
+            Path(m).resolve().relative_to(root)
+        except ValueError as exc:
+            raise ValueError(f"Blocked by sandbox policy: path '{m}' is outside Safe Folder ({root}).") from exc
 
 
 class McpWorkspace:
@@ -229,6 +245,10 @@ class McpWorkspace:
             cmd = str(args.get("command") or "").strip()
             if not cmd:
                 return {"error": "Empty command."}
+            try:
+                _validate_command(cmd, self.root)
+            except ValueError as exc:
+                return {"error": str(exc)}
             timeout = max(1, min(180, int(args.get("timeout_sec") or 60)))
             try:
                 proc = subprocess.run(
