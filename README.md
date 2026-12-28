@@ -1,0 +1,38 @@
+# termux-mcp
+
+A lightweight, **zero-dependency Pure-Python MCP Server + OAuth 2.1 Bridge** built specifically for **Android Termux** — connecting **Gemini Web**, **Claude Web**, or **ChatGPT Connectors** to a scoped Safe Folder on your phone with **one command (`mcp`)**.
+
+- **No Rust / No `pydantic` / No `pip install`** (100% Python standard library!)
+- **Automated Alpine (~12 MB) + `ngrok`** permanent static HTTPS tunnel (bypasses Android 11+ `netlinkrib` errors without root!)
+- **OAuth 2.1 + PKCE (S256) + Dynamic Client Registration + 6-digit Approval PIN**
+- **Enter-safe approval UI** (`Approve & Connect` is the default submit button)
+- **Daily commands:** `mcp`, `mcp-stop`, `mcp-status`, `mcp-config`
+
+## One-Time Setup (Termux)
+
+```bash
+pkg update -y && pkg install -y python git
+git clone <your-repo-url>
+cd termux-mcp
+python setup.py
+source ~/.bashrc
+```
+
+During setup, paste your free **ngrok Static Domain** and **Authtoken**, choose your **Safe Folder**, and pick whether `run_command` is allowed.
+
+## Daily Usage
+
+```bash
+mcp         # Start Alpine ngrok + MCP server & print URL + 6-digit PIN
+mcp-status  # Show running status, MCP URL, and current PIN
+mcp-stop    # Stop both ngrok and MCP server cleanly
+mcp-config  # Update folder, domain, authtoken, or console toggle
+```
+
+## Security Warning
+- Only pick a dedicated project/sandbox folder (never your full shared storage or folders containing secrets).
+- Enabling `run_command` allows real shell execution inside that folder.
+- Never share your MCP URL or 6-digit PIN, and run `mcp-stop` when done.
+
+## License
+MIT
