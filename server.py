@@ -411,8 +411,23 @@ def make_handler(app: AppState):
                     hdr = {"WWW-Authenticate": f'Bearer resource_metadata="{app.public_url}/.well-known/oauth-protected-resource/mcp"'}
                     self._send_json(401, {"error": "unauthorized"}, hdr)
                     return
-                # MCP Streamable HTTP allows 405 when server does not open an unsolicited GET SSE stream
-                self._send_bytes(405, b"", "text/plain", {"Allow": "POST, DELETE"})
+                # Return a live SSE stream (200 text/event-stream) for Streamable HTTP clients like Gemini Web
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Connection", "keep-alive")
+                    self.send_header("X-Accel-Buffering", "no")
+                    self.end_headers()
+                    self.wfile.write(b": connected\n\n")
+                    self.wfile.flush()
+                    # Keep stream gently alive for up to 10 minutes or until client disconnects
+                    for _ in range(40):
+                        time.sleep(15)
+                        self.wfile.write(b": keepalive\n\n")
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError, OSError):
+                    pass
                 return
 
             if path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
@@ -618,6 +633,7 @@ def make_handler(app: AppState):
                 method = msg.get("method")
                 mid = msg.get("id")
                 params = msg.get("params") or {}
+                print(f"[{time.strftime('%H:%M:%S')}] MCP RPC -> {method} (id={mid})", flush=True)
 
                 if method == "notifications/initialized":
                     self._send_bytes(202, b"", "application/json")
