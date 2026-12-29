@@ -23,8 +23,22 @@ BASHRC = Path.home() / ".bashrc"
 NGROK_ARM64_URL = "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-arm64.tgz"
 
 
+def _is_valid_folder_input(raw: str) -> bool:
+    """Reject accidental pasted shell commands or control chars in Safe Folder path."""
+    if not raw:
+        return True
+    if any(ch in raw for ch in ("\r", "\n", "\x00", ";", "|", "&")):
+        return False
+    low = raw.lower()
+    if low.startswith("source ") or low.startswith("python ") or low.startswith("cd "):
+        return False
+    if "~" in raw and not raw.startswith("~/") and raw != "~":
+        return False
+    return True
+
+
 def _clean_domain(raw: str) -> str:
-    s = raw.strip()
+    s = raw.strip().replace("\r", "").replace("\n", "")
     for prefix in ("https://", "http://"):
         if s.startswith(prefix):
             s = s[len(prefix) :]
@@ -103,14 +117,20 @@ def main() -> int:
             existing = {}
 
     default_folder = existing.get("folder") or str(ROOT / "sandbox")
-    folder = input(f"Safe Folder path [{default_folder}]: ").strip() or default_folder
+    while True:
+        raw_folder = input(f"Safe Folder path [{default_folder}]: ").strip()
+        if not _is_valid_folder_input(raw_folder):
+            print("Invalid folder path (looks like a pasted command). Press Enter for default or enter a clean path.")
+            continue
+        folder = raw_folder or default_folder
+        break
     Path(folder).expanduser().resolve().mkdir(parents=True, exist_ok=True)
 
     default_domain = existing.get("domain") or ""
     domain_raw = input(f"ngrok Static Domain (e.g. name.ngrok-free.dev) [{default_domain}]: ").strip() or default_domain
     domain = _clean_domain(domain_raw)
-    if not domain:
-        print("ERROR: Static domain is required.")
+    if not domain or "." not in domain or " " in domain:
+        print("ERROR: A valid static domain (e.g. name.ngrok-free.dev) is required.")
         return 1
 
     token = input("ngrok Authtoken (leave blank to keep existing): ").strip()
