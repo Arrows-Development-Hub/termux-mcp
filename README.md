@@ -40,7 +40,7 @@ mcp-help    # Show the full command manual & log paths
 - Run `mcp-upgrade` anytime to pull the latest version and restart automatically.
 - When re-running `python setup.py` (or `mcp-config`), just press **Enter** on any prompt to keep your existing value (including your saved ngrok Authtoken).
 - `run_command` defaults to **`N` (disabled)** for safety — enable it only when you need shell execution inside your Safe Folder.
-- After changing `run_command` (or Safe Folder) via `mcp-config`, run `mcp` to restart, and **reconnect/refresh the MCP connector** in Gemini/Claude Web (they cache the previous tool list until reconnected).
+- After changing `run_command` (or Safe Folder) via `mcp-config`, run `mcp` to restart, and **reconnect/refresh the MCP connector** in Gemini/Claude Web (if issues persist or tool permissions don't update, **disconnect/remove the connector from Connectors and connect it again**).
 - If Android closes the tunnel while the screen is off, set **Settings → Apps → Termux → Battery → Unrestricted**.
 
 ## Security Warning
