@@ -182,7 +182,7 @@ def cmd_about() -> int:
     print(
         f"termux-mcp v{VERSION}\n"
         "Built by : Arrow's Development Hub (SHAYAK-ARROW)\n"
-        "GitHub   : https://github.com/SHAYAK-ARROW/termux-mcp\n"
+        "GitHub   : https://github.com/Arrows-Development-Hub/termux-mcp\n"
         "License  : MIT"
     )
     return 0

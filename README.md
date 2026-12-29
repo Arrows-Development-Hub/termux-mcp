@@ -16,7 +16,7 @@ A lightweight, **zero-dependency Pure-Python MCP Server + OAuth 2.1 Bridge** bui
 
 ```bash
 pkg update -y && pkg install -y python git
-git clone https://github.com/SHAYAK-ARROW/termux-mcp.git
+git clone https://github.com/Arrows-Development-Hub/termux-mcp.git
 cd termux-mcp
 python setup.py
 source ~/.bashrc
