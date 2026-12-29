@@ -71,15 +71,24 @@ def _install_aliases() -> None:
         f"alias mcp-stop='python3 {ROOT}/mcp_cli.py stop'\n"
         f"alias mcp-status='python3 {ROOT}/mcp_cli.py status'\n"
         f"alias mcp-config='python3 {ROOT}/mcp_cli.py config'\n"
+        f"alias mcp-upgrade='python3 {ROOT}/mcp_cli.py upgrade'\n"
         f"alias mcp-help='python3 {ROOT}/mcp_cli.py help'\n"
     )
     cur = BASHRC.read_text(encoding="utf-8") if BASHRC.is_file() else ""
     if marker not in cur:
         BASHRC.write_text(cur + block, encoding="utf-8")
-        print("Added aliases (mcp, mcp-stop, mcp-status, mcp-config, mcp-help) to ~/.bashrc")
-    elif "alias mcp-help=" not in cur:
-        BASHRC.write_text(cur + f"alias mcp-help='python3 {ROOT}/mcp_cli.py help'\n", encoding="utf-8")
-        print("Added alias mcp-help to ~/.bashrc")
+        print("Added aliases (mcp, mcp-stop, mcp-status, mcp-config, mcp-upgrade, mcp-help) to ~/.bashrc")
+    else:
+        added = []
+        if "alias mcp-upgrade=" not in cur:
+            cur += f"alias mcp-upgrade='python3 {ROOT}/mcp_cli.py upgrade'\n"
+            added.append("mcp-upgrade")
+        if "alias mcp-help=" not in cur:
+            cur += f"alias mcp-help='python3 {ROOT}/mcp_cli.py help'\n"
+            added.append("mcp-help")
+        if added:
+            BASHRC.write_text(cur, encoding="utf-8")
+            print(f"Added alias(es) {', '.join(added)} to ~/.bashrc")
 
 
 def main() -> int:

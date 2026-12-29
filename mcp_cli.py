@@ -159,6 +159,15 @@ def cmd_start() -> int:
     return 0
 
 
+def cmd_upgrade() -> int:
+    print(f"Updating termux-mcp from Git ({ROOT})...")
+    rc = subprocess.call(["git", "-C", str(ROOT), "pull"])
+    if rc != 0:
+        print("git pull failed.")
+        return rc
+    return cmd_start()
+
+
 def cmd_help() -> int:
     print(
         "=== termux-mcp Command Manual ===\n"
@@ -166,6 +175,7 @@ def cmd_help() -> int:
         "  mcp-status   Show running status, MCP URL, current PIN & Safe Folder\n"
         "  mcp-stop     Stop both ngrok and MCP server cleanly\n"
         "  mcp-config   Change Safe Folder, ngrok domain, authtoken, or run_command permission\n"
+        "  mcp-upgrade  Pull latest updates from GitHub and restart mcp\n"
         "  mcp-help     Show this command manual\n"
         "\n"
         "Paths:\n"
@@ -189,6 +199,8 @@ def main() -> int:
         return cmd_status()
     if action == "config":
         return subprocess.call([sys.executable, str(ROOT / "setup.py")])
+    if action == "upgrade":
+        return cmd_upgrade()
     if action in ("help", "-h", "--help"):
         return cmd_help()
     return cmd_help()
