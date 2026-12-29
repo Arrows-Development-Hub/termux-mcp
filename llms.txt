@@ -26,5 +26,6 @@
 ## Security Warning
 Only select a dedicated project/sandbox folder. Enabling `run_command` allows real shell execution inside that folder. Never share your MCP URL or 6-digit PIN, and run `mcp-stop` when finished.
 
-## License
-MIT
+## Publisher & License
+- **Publisher:** Arrow's Development Hub
+- **License:** MIT (`LICENSE`)

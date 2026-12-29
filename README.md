@@ -49,4 +49,4 @@ mcp-help    # Show the full command manual & log paths
 - Never share your MCP URL or 6-digit PIN, and run `mcp-stop` when done.
 
 ## License
-MIT
+MIT — see [LICENSE](LICENSE). Built by **Arrow's Development Hub**.
