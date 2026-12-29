@@ -41,6 +41,10 @@ LOCK = threading.Lock()
 PENDING_AUTH: dict[str, dict] = {}
 LAST_REDIRECT: dict[str, tuple[str, float]] = {}
 AUTH_CODES: dict[str, dict] = {}
+PIN_MAX_ATTEMPTS = 5
+PIN_LOCKOUT_SEC = 300
+PIN_FAIL_TIMES: list[float] = []
+PIN_LOCKED_UNTIL: float = 0.0
 
 
 def _load_json(path: Path, default):
@@ -591,15 +595,18 @@ def make_handler(app: AppState):
                 return
 
             if path == "/approve":
+                global PIN_LOCKED_UNTIL
                 form = parse_qs(raw.decode("utf-8", errors="replace"))
                 req_id = (form.get("req_id") or [""])[0]
                 action = (form.get("action") or ["approve"])[0].lower()
                 pin = (form.get("pin") or [""])[0].strip()
+                now = time.time()
                 with LOCK:
                     pending = PENDING_AUTH.get(req_id)
                     cached = LAST_REDIRECT.get(req_id)
+                    locked_rem = int(PIN_LOCKED_UNTIL - now) if PIN_LOCKED_UNTIL > now else 0
                 if not pending:
-                    if cached and cached[1] > time.time():
+                    if cached and cached[1] > now:
                         self._redirect(cached[0])
                         return
                     self._send_bytes(400, b"Authorization request expired.", "text/plain")
@@ -612,19 +619,42 @@ def make_handler(app: AppState):
                     params = urlencode({"error": "access_denied", "error_description": "User denied MCP access.", "state": pending["state"]})
                     self._redirect(f"{redir}{sep}{params}")
                     return
-                if not hmac.compare_digest(pin, app.pin):
+                if locked_rem > 0:
                     cb_host = urlparse(redir).hostname or redir
-                    body = _approve_html(req_id, pending["client_name"], cb_host, str(app.workspace.root), app.workspace.allow_console, error="Incorrect 6-digit PIN.")
+                    body = _approve_html(req_id, pending["client_name"], cb_host, str(app.workspace.root), app.workspace.allow_console, error=f"Too many wrong PINs. Try again in {locked_rem}s.")
+                    self._send_bytes(429, body, "text/html; charset=utf-8", {"Retry-After": str(locked_rem)})
+                    return
+                if not hmac.compare_digest(pin, app.pin):
+                    with LOCK:
+                        attempts = int(pending.get("attempts", 0)) + 1
+                        pending["attempts"] = attempts
+                        cutoff = now - PIN_LOCKOUT_SEC
+                        PIN_FAIL_TIMES[:] = [t for t in PIN_FAIL_TIMES if t >= cutoff]
+                        PIN_FAIL_TIMES.append(now)
+                        if attempts >= PIN_MAX_ATTEMPTS or len(PIN_FAIL_TIMES) >= PIN_MAX_ATTEMPTS:
+                            PENDING_AUTH.pop(req_id, None)
+                            PIN_LOCKED_UNTIL = now + PIN_LOCKOUT_SEC
+                            locked_out = True
+                        else:
+                            locked_out = False
+                        left = max(0, PIN_MAX_ATTEMPTS - max(attempts, len(PIN_FAIL_TIMES)))
+                    if locked_out:
+                        self._send_bytes(429, b"Too many incorrect PIN attempts. Locked for 5 minutes.", "text/plain", {"Retry-After": str(PIN_LOCKOUT_SEC)})
+                        return
+                    cb_host = urlparse(redir).hostname or redir
+                    body = _approve_html(req_id, pending["client_name"], cb_host, str(app.workspace.root), app.workspace.allow_console, error=f"Incorrect 6-digit PIN ({left} attempt(s) left).")
                     self._send_bytes(403, body, "text/html; charset=utf-8")
                     return
                 with LOCK:
+                    PIN_FAIL_TIMES.clear()
+                    PIN_LOCKED_UNTIL = 0.0
                     PENDING_AUTH.pop(req_id, None)
                     code = secrets.token_urlsafe(24)
-                    AUTH_CODES[code] = {**pending, "expires_at": time.time() + 300}
+                    AUTH_CODES[code] = {**pending, "expires_at": now + 300}
                 params = urlencode({"code": code, "state": pending["state"]})
                 target_url = f"{redir}{sep}{params}"
                 with LOCK:
-                    LAST_REDIRECT[req_id] = (target_url, time.time() + 60)
+                    LAST_REDIRECT[req_id] = (target_url, now + 60)
                 self._redirect(target_url)
                 return
 
