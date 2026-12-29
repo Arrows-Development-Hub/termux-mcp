@@ -12,6 +12,8 @@ A lightweight, **zero-dependency Pure-Python MCP Server + OAuth 2.1 Bridge** bui
 
 ## One-Time Setup (Termux)
 
+> **Note:** Tested on **F-Droid / GitHub Releases** builds of Termux. Not tested on the Play Store build — F-Droid or GitHub is recommended.
+
 ```bash
 pkg update -y && pkg install -y python git
 git clone https://github.com/SHAYAK-ARROW/termux-mcp.git
