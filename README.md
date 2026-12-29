@@ -5,6 +5,8 @@ A lightweight, **zero-dependency Pure-Python MCP Server + OAuth 2.1 Bridge** bui
 - **No Rust / No `pydantic` / No `pip install`** (100% Python standard library!)
 - **Automated Alpine (~12 MB) + `ngrok`** permanent static HTTPS tunnel (bypasses Android 11+ `netlinkrib` errors without root!)
 - **OAuth 2.1 + PKCE (S256) + Dynamic Client Registration + 6-digit Approval PIN**
+- **PIN Brute-Force Protection:** 5 wrong PIN attempts cancel the request and trigger a 5-minute cooldown (`HTTP 429`)
+- **Strict Token Security:** validated & rotated `refresh_token`, enforced PKCE verifier, and automatic 30-day token pruning
 - **Enter-safe approval UI** (`Approve & Connect` is the default submit button)
 - **Daily commands:** `mcp`, `mcp-stop`, `mcp-status`, `mcp-config`
 

@@ -5,7 +5,7 @@
 ## Key Design
 - **Zero pip installs**: 100% Python standard library (no `pydantic`, no Rust compilation, no `mcp` SDK version conflicts).
 - **Automated Tunnel**: Installs a lightweight Alpine Linux container (~12 MB) via `proot-distro` and runs `ngrok` with a permanent static HTTPS domain (bypasses Android 11+ `netlinkrib` restrictions without root).
-- **OAuth 2.1 + Security**: Implements `/.well-known/*` discovery, Dynamic Client Registration (`/register`), PKCE (S256), persistent tokens (`~/.termux_mcp/tokens.json`), 6-digit Approval PIN (Enter-safe: Approve button comes before Deny), and strict Safe Folder sandboxing.
+- **OAuth 2.1 + Security**: Implements `/.well-known/*` discovery, Dynamic Client Registration (`/register`), enforced PKCE (S256), validated & rotated `refresh_token`, 30-day token pruning, `0o600` config/state files, 6-digit Approval PIN (Enter-safe: Approve button comes before Deny) with 5-attempt lockout / 5-minute cooldown (`HTTP 429`), and strict Safe Folder sandboxing.
 
 ## Files
 - `server.py`: Pure-Python MCP Streamable HTTP (`POST /mcp`) + OAuth 2.1 server.
