@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 CONFIG_DIR = Path.home() / ".termux_mcp"
 TOKENS_FILE = CONFIG_DIR / "tokens.json"
+REFRESH_TOKENS_FILE = CONFIG_DIR / "refresh_tokens.json"
 CLIENTS_FILE = CONFIG_DIR / "clients.json"
 STATE_FILE = CONFIG_DIR / "state.json"
 
@@ -278,6 +279,7 @@ class AppState:
         self.pin = f"{secrets.randbelow(900000) + 100000}"
         self.clients: dict[str, dict] = _load_json(CLIENTS_FILE, {})
         self.tokens: dict[str, dict] = _load_json(TOKENS_FILE, {})
+        self.refresh_tokens: dict[str, dict] = _load_json(REFRESH_TOKENS_FILE, {})
         # Ensure a persistent default OAuth client exists for UIs that ask for Client ID/Secret
         default_cid = None
         for cid, rec in self.clients.items():
@@ -305,6 +307,9 @@ class AppState:
 
     def save_tokens(self) -> None:
         _save_json(TOKENS_FILE, self.tokens)
+
+    def save_refresh_tokens(self) -> None:
+        _save_json(REFRESH_TOKENS_FILE, self.refresh_tokens)
 
     def write_state(self) -> None:
         _save_json(STATE_FILE, {
@@ -633,15 +638,25 @@ def make_handler(app: AppState):
                     refresh_tok = (form.get("refresh_token") or [""])[0]
 
                 if grant == "refresh_token":
-                    access_tok = secrets.token_urlsafe(32)
+                    if not refresh_tok:
+                        self._send_json(400, {"error": "invalid_grant", "error_description": "Missing refresh_token."})
+                        return
                     with LOCK:
-                        app.tokens[access_tok] = {"created_at": time.time(), "refresh": refresh_tok}
+                        rt_rec = app.refresh_tokens.pop(refresh_tok, None)
+                        if not rt_rec:
+                            self._send_json(400, {"error": "invalid_grant", "error_description": "Invalid or revoked refresh_token."})
+                            return
+                        access_tok = secrets.token_urlsafe(32)
+                        new_refresh = secrets.token_urlsafe(32)
+                        app.tokens[access_tok] = {"created_at": time.time(), "client_id": rt_rec.get("client_id", "")}
+                        app.refresh_tokens[new_refresh] = {"created_at": time.time(), "client_id": rt_rec.get("client_id", "")}
                         app.save_tokens()
+                        app.save_refresh_tokens()
                     self._send_json(200, {
                         "access_token": access_tok,
                         "token_type": "Bearer",
                         "expires_in": 86400 * 30,
-                        "refresh_token": refresh_tok or secrets.token_urlsafe(32),
+                        "refresh_token": new_refresh,
                         "scope": "mcp:tools",
                     })
                     return
@@ -654,15 +669,17 @@ def make_handler(app: AppState):
                 if not rec or rec["expires_at"] < time.time():
                     self._send_json(400, {"error": "invalid_grant", "error_description": "Code invalid or expired."})
                     return
-                if rec.get("code_challenge") and verifier:
-                    if not hmac.compare_digest(_pkce_s256(verifier), rec["code_challenge"]):
+                if rec.get("code_challenge"):
+                    if not verifier or not hmac.compare_digest(_pkce_s256(verifier), rec["code_challenge"]):
                         self._send_json(400, {"error": "invalid_grant", "error_description": "PKCE verification failed."})
                         return
                 access_tok = secrets.token_urlsafe(32)
                 new_refresh = secrets.token_urlsafe(32)
                 with LOCK:
                     app.tokens[access_tok] = {"created_at": time.time(), "client_id": rec["client_id"]}
+                    app.refresh_tokens[new_refresh] = {"created_at": time.time(), "client_id": rec["client_id"]}
                     app.save_tokens()
+                    app.save_refresh_tokens()
                 self._send_json(200, {
                     "access_token": access_tok,
                     "token_type": "Bearer",
