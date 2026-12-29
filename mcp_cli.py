@@ -32,7 +32,13 @@ def _load_json(path: Path, default):
 
 def _save_json(path: Path, data) -> None:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    tmp.replace(path)
 
 
 def _pid_alive(pid: int | None) -> bool:
@@ -63,8 +69,10 @@ def cmd_stop() -> int:
     pids = _load_json(PIDS_FILE, {})
     _kill_pid(pids.get("server"))
     _kill_pid(pids.get("ngrok"))
-    if shutil.which("proot-distro"):
-        subprocess.run(["pkill", "-f", "ngrok http"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cfg = _load_json(CONFIG_FILE, {})
+    domain = str(cfg.get("domain") or "").strip()
+    if domain and shutil.which("proot-distro"):
+        subprocess.run(["pkill", "-f", f"ngrok http --url={domain}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if shutil.which("termux-wake-unlock"):
         subprocess.run(["termux-wake-unlock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     _save_json(PIDS_FILE, {})

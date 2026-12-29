@@ -305,10 +305,17 @@ class AppState:
     def save_clients(self) -> None:
         _save_json(CLIENTS_FILE, self.clients)
 
+    def _prune_expired(self, max_age_sec: int = 86400 * 30) -> None:
+        cutoff = time.time() - max_age_sec
+        self.tokens = {k: v for k, v in self.tokens.items() if float(v.get("created_at") or 0) >= cutoff}
+        self.refresh_tokens = {k: v for k, v in self.refresh_tokens.items() if float(v.get("created_at") or 0) >= cutoff}
+
     def save_tokens(self) -> None:
+        self._prune_expired()
         _save_json(TOKENS_FILE, self.tokens)
 
     def save_refresh_tokens(self) -> None:
+        self._prune_expired()
         _save_json(REFRESH_TOKENS_FILE, self.refresh_tokens)
 
     def write_state(self) -> None:
