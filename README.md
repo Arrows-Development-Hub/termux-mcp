@@ -32,6 +32,12 @@ mcp-about   # Show version, author & repository info
 mcp-help    # Show the full command manual & log paths
 ```
 
+## Updating & Tips
+- Run `mcp-upgrade` anytime to pull the latest version and restart automatically.
+- When re-running `python setup.py` (or `mcp-config`), just press **Enter** on any prompt to keep your existing value (including your saved ngrok Authtoken).
+- `run_command` defaults to **`N` (disabled)** for safety — enable it only when you need shell execution inside your Safe Folder.
+- If Android closes the tunnel while the screen is off, set **Settings → Apps → Termux → Battery → Unrestricted**.
+
 ## Security Warning
 - Only pick a dedicated project/sandbox folder (never your full shared storage or folders containing secrets).
 - Enabling `run_command` allows real shell execution inside that folder.
