@@ -19,6 +19,8 @@
 - `mcp-status` — Show running status, MCP URL, and current PIN
 - `mcp-stop` — Stop both ngrok and MCP server
 - `mcp-config` — Change Safe Folder, domain, authtoken, or console permission
+- `mcp-upgrade` — Pull latest updates from GitHub and restart mcp
+- `mcp-about` — Show version, author & repository info
 - `mcp-help` — Show the full command manual & log paths
 
 ## Security Warning

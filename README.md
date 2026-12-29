@@ -27,6 +27,8 @@ mcp         # Start Alpine ngrok + MCP server & print URL + 6-digit PIN
 mcp-status  # Show running status, MCP URL, and current PIN
 mcp-stop    # Stop both ngrok and MCP server cleanly
 mcp-config  # Update folder, domain, authtoken, or console toggle
+mcp-upgrade # Pull latest updates from GitHub and restart mcp
+mcp-about   # Show version, author & repository info
 mcp-help    # Show the full command manual & log paths
 ```
 

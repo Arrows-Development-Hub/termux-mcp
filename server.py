@@ -34,6 +34,8 @@ TOKENS_FILE = CONFIG_DIR / "tokens.json"
 REFRESH_TOKENS_FILE = CONFIG_DIR / "refresh_tokens.json"
 CLIENTS_FILE = CONFIG_DIR / "clients.json"
 STATE_FILE = CONFIG_DIR / "state.json"
+_VERSION_FILE = Path(__file__).resolve().parent / "VERSION"
+VERSION = _VERSION_FILE.read_text(encoding="utf-8").strip() if _VERSION_FILE.is_file() else "1.1.0"
 
 LOCK = threading.Lock()
 PENDING_AUTH: dict[str, dict] = {}
@@ -724,7 +726,7 @@ def make_handler(app: AppState):
                             "result": {
                                 "protocolVersion": params.get("protocolVersion") or "2025-03-26",
                                 "capabilities": {"tools": {"listChanged": False}},
-                                "serverInfo": {"name": "termux-mcp", "version": "1.0.0"},
+                                "serverInfo": {"name": "termux-mcp", "version": VERSION},
                             },
                         },
                         extra_headers={"Mcp-Session-Id": sid},
@@ -784,7 +786,7 @@ def main() -> None:
     app = AppState(args.public_url or f"http://127.0.0.1:{args.port}", args.port, ws)
     app.write_state()
 
-    print("=== termux-mcp (Pure Python) ===", flush=True)
+    print(f"=== termux-mcp v{VERSION} · Arrow's Development Hub ===", flush=True)
     print(f"MCP Server URL : {app.public_url}/mcp", flush=True)
     print(f"Approval PIN   : {app.pin}", flush=True)
     print(f"OAuth ClientID : {app.default_client_id}", flush=True)

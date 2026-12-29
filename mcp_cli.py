@@ -13,6 +13,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+_VERSION_FILE = ROOT / "VERSION"
+VERSION = _VERSION_FILE.read_text(encoding="utf-8").strip() if _VERSION_FILE.is_file() else "1.1.0"
 CONFIG_DIR = Path.home() / ".termux_mcp"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 STATE_FILE = CONFIG_DIR / "state.json"
@@ -153,7 +155,7 @@ def cmd_start() -> int:
         time.sleep(0.2)
 
     print("")
-    print("=== termux-mcp is LIVE ===")
+    print(f"=== termux-mcp v{VERSION} is LIVE · Arrow's Development Hub ===")
     print(f"MCP Server URL : {public_url}/mcp")
     print(f"Approval PIN   : {st.get('pin', '(check ~/.termux_mcp/state.json)')}")
     print(f"OAuth ClientID : {st.get('clientId', '')}")
@@ -176,14 +178,25 @@ def cmd_upgrade() -> int:
     return cmd_start()
 
 
+def cmd_about() -> int:
+    print(
+        f"termux-mcp v{VERSION}\n"
+        "Built by : Arrow's Development Hub (SHAYAK-ARROW)\n"
+        "GitHub   : https://github.com/SHAYAK-ARROW/termux-mcp\n"
+        "License  : MIT"
+    )
+    return 0
+
+
 def cmd_help() -> int:
     print(
-        "=== termux-mcp Command Manual ===\n"
+        f"=== termux-mcp v{VERSION} Command Manual ===\n"
         "  mcp          Start Alpine ngrok + MCP server (shows URL, PIN, Client ID & Secret)\n"
         "  mcp-status   Show running status, MCP URL, current PIN & Safe Folder\n"
         "  mcp-stop     Stop both ngrok and MCP server cleanly\n"
         "  mcp-config   Change Safe Folder, ngrok domain, authtoken, or run_command permission\n"
         "  mcp-upgrade  Pull latest updates from GitHub and restart mcp\n"
+        "  mcp-about    Show version, author & repository info\n"
         "  mcp-help     Show this command manual\n"
         "\n"
         "Paths:\n"
@@ -209,6 +222,8 @@ def main() -> int:
         return subprocess.call([sys.executable, str(ROOT / "setup.py")])
     if action == "upgrade":
         return cmd_upgrade()
+    if action in ("about", "version", "-v", "--version"):
+        return cmd_about()
     if action in ("help", "-h", "--help"):
         return cmd_help()
     return cmd_help()
